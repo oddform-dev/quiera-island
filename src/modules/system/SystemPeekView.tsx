@@ -15,6 +15,10 @@ export function systemPeekSize(peek: SystemPeek | null): Size {
     case "audioDevice":
     case "bluetooth":
       return [330, 50, 25];
+    case "layout":
+      return [134, 38, 19];
+    case "usb":
+      return [330, 42, 21];
     case "capsLock":
       return [220, 38, 19];
     case "update":
@@ -262,6 +266,7 @@ function Notification({ app, title, body, icon }: { app: string; title: string; 
 
 /** The peek for whatever the system just announced. */
 export function SystemPeekView() {
+  const t = useT().peeks;
   const peek = useSystemPeek();
   if (!peek) return null;
   switch (peek.kind) {
@@ -271,6 +276,26 @@ export function SystemPeekView() {
       return <AudioDevice name={peek.name} form={peek.form} battery={peek.battery} />;
     case "bluetooth":
       return <Bluetooth name={peek.name} device={peek.device} battery={peek.battery} low={peek.low} />;
+    case "layout":
+      return (
+        <div className="peek-row" style={{ justifyContent: "center" }} role="status">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+            <rect x="2" y="5" width="20" height="14" rx="3"/>
+            <path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6"/>
+          </svg>
+          <motion.span key={peek.code} className="peek-title" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.1 }}>{peek.code}</motion.span>
+        </div>
+      );
+    case "usb":
+      return (
+        <div className="peek-row" role="status">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke={peek.connected ? "#51d999" : "currentColor"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 19V3m-3 3 3-3 3 3M6 11v2l6 4m6-8v2l-6 4"/>
+            <circle cx="6" cy="10" r="1.5"/><circle cx="12" cy="20" r="2"/><rect x="16.5" y="6" width="3" height="3"/>
+          </svg>
+          <span className="peek-title peek-title--ellipsis">{peek.connected ? t.usbIn : t.usbOut}</span>
+        </div>
+      );
     case "capsLock":
       return <CapsLock on={peek.on} />;
     case "update":

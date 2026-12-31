@@ -6,6 +6,8 @@ export type SystemPeek =
   | { kind: "audioDevice"; name: string; form: "headphones" | "headset" | "speakers" | "other"; battery: number | null }
   | { kind: "bluetooth"; name: string; device: "keyboard" | "mouse" | "gamepad" | "other"; battery: number; low: boolean }
   | { kind: "capsLock"; on: boolean }
+  | { kind: "usb"; connected: boolean }
+  | { kind: "layout"; code: string }
   | { kind: "update"; version: string }
   | { kind: "volume"; level: number; muted: boolean }
   | { kind: "copied"; content: "text" | "link" | "image"; preview: string; thumbnail: string | null }

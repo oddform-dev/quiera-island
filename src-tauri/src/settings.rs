@@ -269,6 +269,8 @@ pub struct Peeks {
     /// Bluetooth devices connecting with their battery, and low batteries.
     pub bluetooth: bool,
     pub caps_lock: bool,
+    pub usb: bool,
+    pub layout: bool,
     pub volume: bool,
 }
 
@@ -279,6 +281,8 @@ impl Default for Peeks {
             audio_device: true,
             bluetooth: true,
             caps_lock: true,
+            usb: true,
+            layout: true,
             volume: true,
         }
     }

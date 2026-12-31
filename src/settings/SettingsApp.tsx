@@ -711,6 +711,12 @@ function Peeks({ settings, save }: { settings: Settings; save: ReturnType<typeof
       <Row title={t.bluetooth} description={t.bluetoothHint}>
         <Toggle label={t.bluetoothLabel} on={p.bluetooth} onChange={(on) => set({ bluetooth: on })} />
       </Row>
+      <Row title={t.layout} description={t.layoutHint}>
+        <Toggle label={t.layout} on={p.layout} onChange={(on) => set({ layout: on })} />
+      </Row>
+      <Row title={t.usb} description={t.usbHint}>
+        <Toggle label={t.usb} on={p.usb} onChange={(on) => set({ usb: on })} />
+      </Row>
       <Row title={t.caps} description={t.capsHint}>
         <Toggle label={t.capsLabel} on={p.capsLock} onChange={(on) => set({ capsLock: on })} />
       </Row>

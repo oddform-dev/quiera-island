@@ -30,7 +30,7 @@ export function useSystemPeeks(controller: IslandController): void {
       current = peek;
       for (const l of listeners) l();
       // A notification has more to read.
-      controller.showPeek(`${SYSTEM_PEEK_PREFIX}${peek.kind}`, peek.kind === "notification" ? NOTIFICATION_HOLD_MS : undefined);
+      controller.showPeek(`${SYSTEM_PEEK_PREFIX}${peek.kind}`, peek.kind === "notification" ? NOTIFICATION_HOLD_MS : peek.kind === "layout" ? 950 : undefined);
     })
       .then((stop) => {
         if (live) unlisten = stop;

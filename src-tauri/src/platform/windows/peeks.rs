@@ -18,7 +18,8 @@ use windows::Win32::Devices::FunctionDiscovery::{
     PKEY_Device_ContainerId, PKEY_Device_DeviceDesc, PKEY_Device_FriendlyName,
     PKEY_DeviceInterface_FriendlyName,
 };
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, PROPERTYKEY, WPARAM};
+use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, PROPERTYKEY, WPARAM};
+use windows::Win32::Globalization::{GetLocaleInfoW, LOCALE_SISO639LANGNAME};
 use windows::Win32::Media::Audio::Endpoints::{
     IAudioEndpointVolume, IAudioEndpointVolumeCallback, IAudioEndpointVolumeCallback_Impl,
 };
@@ -35,11 +36,18 @@ use windows::Win32::System::Com::{
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+use windows::Win32::UI::Input::KeyboardAndMouse::GetKeyboardLayout;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CAPITAL};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, MSG, PBT_APMPOWERSTATUSCHANGE,
     RegisterClassW, SetTimer, TranslateMessage, WM_POWERBROADCAST, WM_TIMER, WNDCLASSW,
     WS_EX_TOOLWINDOW, WS_POPUP,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    DBT_DEVICEARRIVAL, DBT_DEVICEREMOVECOMPLETE, DBT_DEVTYP_DEVICEINTERFACE,
+    DEV_BROADCAST_DEVICEINTERFACE_W, DEV_BROADCAST_HDR, DEVICE_NOTIFY_WINDOW_HANDLE,
+    GetForegroundWindow, GetWindowThreadProcessId, RegisterDeviceNotificationW,
+    UnregisterDeviceNotification, WM_DEVICECHANGE,
 };
 use windows::core::{GUID, HSTRING, Interface, PCWSTR, implement, w};
 use windows_collections::IIterable;
@@ -81,6 +89,7 @@ struct WindowState {
     handler: Handler,
     power: Option<PowerReading>,
     caps: bool,
+    layout: Option<usize>,
 }
 
 thread_local! {
@@ -98,6 +107,60 @@ fn read_power() -> Option<PowerReading> {
         plugged: status.ACLineStatus == 1,
         percent: (status.BatteryLifePercent <= 100).then_some(status.BatteryLifePercent),
     })
+}
+
+// GUID_DEVINTERFACE_USB_DEVICE: physical USB devices, not mounted volumes.
+const USB_DEVICE: GUID = GUID::from_u128(0xa5dcbf10_6530_11d2_901f_00c04fb951ed);
+
+fn foreground_layout() -> Option<usize> {
+    // SAFETY: query only the foreground thread. Zero would select our own thread.
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.0.is_null() {
+            return None;
+        }
+        let thread = GetWindowThreadProcessId(hwnd, None);
+        if thread == 0 {
+            return None;
+        }
+        let layout = GetKeyboardLayout(thread).0 as usize;
+        (layout != 0).then_some(layout)
+    }
+}
+
+fn layout_change(previous: &mut Option<usize>, current: Option<usize>) -> Option<SystemPeek> {
+    let current = current?;
+    let old = previous.replace(current)?;
+    if old == current {
+        return None;
+    }
+    // LOWORD(HKL) is the input language. Resolve it only on a transition.
+    let lang = (current & 0xffff) as u32;
+    let mut buffer = [0u16; 16];
+    // SAFETY: Windows receives the exact capacity of the writable buffer.
+    let len = unsafe { GetLocaleInfoW(lang, LOCALE_SISO639LANGNAME, Some(&mut buffer)) };
+    let code = if len > 1 {
+        String::from_utf16_lossy(&buffer[..len as usize - 1]).to_uppercase()
+    } else {
+        format!("{lang:04X}")
+    };
+    Some(SystemPeek::Layout { code })
+}
+
+#[test]
+fn layout_tracks_the_active_thread_without_key_events() {
+    let mut previous = None;
+    assert_eq!(layout_change(&mut previous, Some(0x0409)), None);
+    assert_eq!(layout_change(&mut previous, None), None);
+    assert_eq!(layout_change(&mut previous, Some(0x0409)), None);
+    assert_eq!(
+        layout_change(&mut previous, Some(0x0419)),
+        Some(SystemPeek::Layout { code: "RU".into() })
+    );
+    assert_eq!(
+        layout_change(&mut previous, Some(0x0409)),
+        Some(SystemPeek::Layout { code: "EN".into() })
+    );
 }
 
 fn caps_on() -> bool {
@@ -135,13 +198,31 @@ unsafe fn run_window(handler: Handler) -> windows::core::Result<()> {
                 handler,
                 power: read_power(),
                 caps: caps_on(),
+                layout: foreground_layout(),
             })
         });
+        let filter = DEV_BROADCAST_DEVICEINTERFACE_W {
+            dbcc_size: size_of::<DEV_BROADCAST_DEVICEINTERFACE_W>() as u32,
+            dbcc_devicetype: DBT_DEVTYP_DEVICEINTERFACE.0,
+            dbcc_classguid: USB_DEVICE,
+            ..Default::default()
+        };
+        let usb = RegisterDeviceNotificationW(
+            HANDLE(hwnd.0),
+            std::ptr::from_ref(&filter).cast(),
+            DEVICE_NOTIFY_WINDOW_HANDLE,
+        );
+        if let Err(e) = &usb {
+            log::warn!("USB notifications unavailable: {e}");
+        }
         SetTimer(Some(hwnd), CAPS_TIMER, CAPS_POLL_MS, None);
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
+        }
+        if let Ok(handle) = usb {
+            let _ = UnregisterDeviceNotification(handle);
         }
         Ok(())
     }
@@ -162,6 +243,28 @@ unsafe extern "system" fn window_proc(
     lparam: LPARAM,
 ) -> LRESULT {
     match msg {
+        WM_DEVICECHANGE
+            if matches!(
+                wparam.0 as u32,
+                DBT_DEVICEARRIVAL | DBT_DEVICEREMOVECOMPLETE
+            ) && lparam.0 != 0 =>
+        {
+            // SAFETY: for these two messages Windows supplies a broadcast header
+            // valid until this callback returns. Check type and size before casting.
+            let header = unsafe { (lparam.0 as *const DEV_BROADCAST_HDR).read_unaligned() };
+            if header.dbch_devicetype == DBT_DEVTYP_DEVICEINTERFACE
+                && header.dbch_size as usize >= size_of::<DEV_BROADCAST_DEVICEINTERFACE_W>()
+            {
+                let device = unsafe {
+                    (lparam.0 as *const DEV_BROADCAST_DEVICEINTERFACE_W).read_unaligned()
+                };
+                if device.dbcc_classguid == USB_DEVICE {
+                    emit_from_window(SystemPeek::Usb {
+                        connected: wparam.0 as u32 == DBT_DEVICEARRIVAL,
+                    });
+                }
+            }
+        }
         WM_POWERBROADCAST if wparam.0 as u32 == PBT_APMPOWERSTATUSCHANGE => {
             if let Some(now) = read_power() {
                 let peek = STATE.with_borrow_mut(|s| {
@@ -186,6 +289,12 @@ unsafe extern "system" fn window_proc(
             });
             if changed {
                 emit_from_window(SystemPeek::CapsLock { on });
+            }
+            let current = foreground_layout();
+            if let Some(peek) =
+                STATE.with_borrow_mut(|s| layout_change(&mut s.as_mut()?.layout, current))
+            {
+                emit_from_window(peek);
             }
         }
         _ => {}

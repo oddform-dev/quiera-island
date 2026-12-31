@@ -43,7 +43,10 @@ pub fn battery_low(level: u8) -> bool {
 pub enum SystemPeek {
     /// The charger was plugged in or out.
     #[serde(rename_all = "camelCase")]
-    Power { plugged: bool, percent: Option<u8> },
+    Power {
+        plugged: bool,
+        percent: Option<u8>,
+    },
     /// A new audio output became the default (headphones connected…).
     #[serde(rename_all = "camelCase")]
     AudioDevice {
@@ -61,13 +64,26 @@ pub enum SystemPeek {
         low: bool,
     },
     #[serde(rename_all = "camelCase")]
-    CapsLock { on: bool },
+    CapsLock {
+        on: bool,
+    },
+    Usb {
+        connected: bool,
+    },
+    Layout {
+        code: String,
+    },
     /// A new version of Quiera is out.
     #[serde(rename_all = "camelCase")]
-    Update { version: String },
+    Update {
+        version: String,
+    },
     /// Master volume, 0–100.
     #[serde(rename_all = "camelCase")]
-    Volume { level: u8, muted: bool },
+    Volume {
+        level: u8,
+        muted: bool,
+    },
     /// Something was copied: the start of the text, or the image.
     #[serde(rename_all = "camelCase")]
     Copied {
@@ -125,6 +141,8 @@ fn wanted(peek: &SystemPeek) -> bool {
         SystemPeek::AudioDevice { .. } => settings.peeks.audio_device,
         SystemPeek::Bluetooth { .. } => settings.peeks.bluetooth,
         SystemPeek::CapsLock { .. } => settings.peeks.caps_lock,
+        SystemPeek::Usb { .. } => settings.peeks.usb,
+        SystemPeek::Layout { .. } => settings.peeks.layout,
         SystemPeek::Update { .. } => settings.general.check_updates,
         SystemPeek::Volume { .. } => settings.peeks.volume,
         SystemPeek::Copied { .. } => settings.clipboard.enabled,
@@ -141,7 +159,10 @@ pub fn announce(app: &AppHandle, peek: SystemPeek) {
     // Volume changes come in bursts; copies and notifications are private.
     if !matches!(
         peek,
-        SystemPeek::Volume { .. } | SystemPeek::Copied { .. } | SystemPeek::Notification { .. }
+        SystemPeek::Layout { .. }
+            | SystemPeek::Volume { .. }
+            | SystemPeek::Copied { .. }
+            | SystemPeek::Notification { .. }
     ) {
         log::info!("system peek: {}", kind_name(&peek));
     }
@@ -158,6 +179,8 @@ fn kind_name(peek: &SystemPeek) -> &'static str {
         SystemPeek::Bluetooth { low: true, .. } => "bluetooth battery low",
         SystemPeek::Bluetooth { .. } => "bluetooth device",
         SystemPeek::CapsLock { .. } => "caps lock",
+        SystemPeek::Usb { .. } => "usb",
+        SystemPeek::Layout { .. } => "layout",
         SystemPeek::Update { .. } => "update",
         SystemPeek::Volume { .. } => "volume",
         SystemPeek::Copied { .. } => "copied",
@@ -226,6 +249,14 @@ mod tests {
         assert_eq!(
             json,
             serde_json::json!({ "kind": "audioDevice", "name": "Casque", "form": "headphones", "battery": 72 })
+        );
+        assert_eq!(
+            serde_json::to_value(SystemPeek::Usb { connected: true }).unwrap(),
+            serde_json::json!({"kind":"usb","connected":true})
+        );
+        assert_eq!(
+            serde_json::to_value(SystemPeek::Layout { code: "RU".into() }).unwrap(),
+            serde_json::json!({"kind":"layout","code":"RU"})
         );
         let json = serde_json::to_value(SystemPeek::CapsLock { on: true }).unwrap();
         assert_eq!(json, serde_json::json!({ "kind": "capsLock", "on": true }));
