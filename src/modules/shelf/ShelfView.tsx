@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { startDrag } from "@crabnebula/tauri-plugin-drag";
 import * as shelf from "../../ipc/shelf";
@@ -116,6 +117,7 @@ export function ShelfView({ dragging }: { dragging: boolean }) {
       <div className={`shelf-empty ${dragging ? "shelf-empty--target" : ""}`}>
         <TrayIcon size={22} />
         <span>{dragging ? t.dropHere : t.empty}</span>
+        {!dragging && <RecycleBin />}
       </div>
     );
   }
@@ -160,6 +162,7 @@ export function ShelfView({ dragging }: { dragging: boolean }) {
           </button>
         </span>
       </div>
+      {!dragging && <RecycleBin />}
       <div
         ref={row}
         className="shelf-row"
@@ -174,6 +177,52 @@ export function ShelfView({ dragging }: { dragging: boolean }) {
           ))}
         </AnimatePresence>
       </div>
+    </div>
+  );
+}
+
+function RecycleBin() {
+  const t = useT();
+  const locale = localeOf(useLang());
+  const [stats, setStats] = useState<[number, number]>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    if (busy) return;
+    let active = true;
+    let timer: number;
+    async function refresh() {
+      try {
+        const next = await invoke<[number, number]>("bin_status");
+        if (active) setStats(old => old?.[0] === next[0] && old[1] === next[1] ? old : next);
+      } catch {
+        if (active) setStats(undefined);
+      }
+      if (active) timer = window.setTimeout(refresh, 5000);
+    }
+    void refresh();
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [busy]);
+
+  async function run(command: "bin_open" | "bin_empty") {
+    setBusy(true);
+    setError(false);
+    try { await invoke(command); }
+    catch { setError(true); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <div className="shelf-head-actions" onClick={e => e.stopPropagation()}>
+      <button className="shelf-clear" disabled={busy} onClick={() => void run("bin_open")} title={t.bin.open}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+          <path d="M3 6h18M9 6V3h6v3M5 6l2 15h10l2-15"/>
+          {!!stats?.[0] && <path d="M8 11h8l-1 8H9Z" fill="currentColor"/>}
+        </svg>
+        {error ? t.bin.error : t.bin.open}
+        {stats ? " · " + stats[0] + " · " + formatSize(stats[1], locale, t.sizeUnits) : " —"}
+      </button>
+      {!!stats?.[0] && <button className="shelf-clear" disabled={busy} onClick={() => void run("bin_empty")}>{t.bin.empty}</button>}
     </div>
   );
 }

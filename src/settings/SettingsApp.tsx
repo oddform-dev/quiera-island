@@ -17,7 +17,7 @@ import { orderTabs, TABS } from "../island/tabs";
 import { tabFace } from "../island/TabBar";
 
 const ignore = () => {};
-const REPO = "https://github.com/quierapro/quiera-island";
+const REPO = "https://github.com/oddform-dev/quiera-island";
 
 type Section = "general" | "tabs" | "calendar" | "agents" | "launcher" | "media" | "notifications" | "clipboard" | "peeks" | "about";
 
@@ -240,6 +240,7 @@ function General({ settings, save }: { settings: Settings; save: ReturnType<type
             options={[
               { value: "system", label: t.languages.system },
               { value: "fr", label: t.languages.fr },
+              { value: "ru", label: t.languages.ru },
               { value: "en", label: t.languages.en },
             ]}
           />

@@ -30,7 +30,7 @@ pub fn create(app: &tauri::App) -> tauri::Result<()> {
     });
     refresh(app.handle());
     let mut tray = TrayIconBuilder::with_id("main")
-        .tooltip("Quiera")
+        .tooltip("Quiera Oddform")
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| {
@@ -56,14 +56,23 @@ pub fn refresh(app: &AppHandle) {
     let Some(items) = app.try_state::<Items>() else {
         return;
     };
-    let _ = items.settings.set_text(tr("Réglages…", "Settings…"));
-    let _ = items.quit.set_text(tr("Quitter Quiera", "Quit Quiera"));
+    let _ = items
+        .settings
+        .set_text(tr("Réglages…", "Settings…", "Настройки…"));
+    let _ = items
+        .quit
+        .set_text(tr("Quitter Quiera", "Quit Quiera", "Выйти из Quiera"));
     let update = match crate::updates::available() {
         Some(version) => format!(
             "{} {version}",
-            tr("Installer la mise à jour", "Install update")
+            tr("Voir la version", "View release", "Открыть выпуск")
         ),
-        None => tr("Rechercher des mises à jour", "Check for updates").to_owned(),
+        None => tr(
+            "Rechercher des mises à jour",
+            "Check for updates",
+            "Проверить обновления",
+        )
+        .to_owned(),
     };
     let _ = items.update.set_text(update);
 }

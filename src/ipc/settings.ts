@@ -17,7 +17,7 @@ export interface Hotkey {
 export const SHORTCUTS: Shortcut[] = ["Alt+Espace", "Ctrl+Alt+Espace", "Ctrl+Maj+Espace", "Alt+Q"];
 
 /** The interface's language: Windows' display language, or one chosen. */
-export type Language = "system" | "fr" | "en";
+export type Language = "system" | "fr" | "en" | "ru";
 
 /** Mirrors `Settings` in `src-tauri/src/settings.rs`. */
 export interface Settings {

@@ -1,15 +1,11 @@
-//! Updates: Quiera looks for a new release on GitHub a minute after it
-//! starts, then every six hours (when the settings allow), and says so on the
-//! island and in the tray menu. Installing downloads the new installer,
-//! checks its signature against the key built into the app, and runs it;
-//! Quiera closes and comes back updated.
+//! Check only Oddform releases. Installation is manual.
 
 use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
-use tauri_plugin_updater::{Update, UpdaterExt};
+use tauri_plugin_opener::OpenerExt;
 
 use crate::i18n::tr;
 use crate::peeks::{self, SystemPeek};
@@ -33,7 +29,6 @@ pub struct Status {
 
 struct State {
     status: Status,
-    update: Option<Update>,
     /// The version already announced on the island, so it is said once.
     announced: Option<String>,
 }
@@ -41,7 +36,6 @@ struct State {
 static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
     Mutex::new(State {
         status: Status::default(),
-        update: None,
         announced: None,
     })
 });
@@ -94,17 +88,16 @@ async fn check(app: &AppHandle, manual: bool) {
         state.status.error = None;
     }
     changed(app);
-    let result = match app.updater() {
-        Ok(updater) => updater.check().await.map_err(|e| e.to_string()),
-        Err(e) => Err(e.to_string()),
-    };
+    let result = tauri::async_runtime::spawn_blocking(latest)
+        .await
+        .map_err(|e| e.to_string())
+        .and_then(|r| r);
     let announce = {
         let mut state = state();
         state.status.checking = false;
         match result {
             Ok(found) => {
-                state.status.available = found.as_ref().map(|u| u.version.clone());
-                state.update = found;
+                state.status.available = found;
             }
             Err(e) => {
                 log::warn!("update check failed: {e}");
@@ -113,6 +106,7 @@ async fn check(app: &AppHandle, manual: bool) {
                         tr(
                             "Impossible de vérifier (pas de connexion ?)",
                             "Could not check (no connection?)",
+                            "Не удалось проверить обновления. Проверьте подключение.",
                         )
                         .into(),
                     );
@@ -133,42 +127,39 @@ async fn check(app: &AppHandle, manual: bool) {
     }
 }
 
-/// Downloads, verifies and runs the new version's installer. On Windows the
-/// installer closes Quiera, updates it and starts it again.
+fn latest() -> Result<Option<String>, String> {
+    let mut response =
+        ureq::get("https://api.github.com/repos/oddform-dev/quiera-island/releases/latest")
+            .header("User-Agent", "Quiera-Oddform")
+            .call()
+            .map_err(|e| e.to_string())?;
+    let data: serde_json::Value = response.body_mut().read_json().map_err(|e| e.to_string())?;
+    let tag = data["tag_name"].as_str().ok_or("missing release tag")?;
+    let remote = build_number(tag).ok_or("unexpected release tag")?;
+    let local = option_env!("ODDFORM_BUILD")
+        .and_then(build_number)
+        .unwrap_or_default();
+    Ok((remote > local).then(|| tag.to_owned()))
+}
+
+fn build_number(tag: &str) -> Option<(u64, u64)> {
+    let (run, attempt) = tag.strip_prefix("oddform-")?.split_once('-')?;
+    Some((run.parse().ok()?, attempt.parse().ok()?))
+}
+
+#[test]
+fn only_fork_tags() {
+    assert_eq!(build_number("v1.0.0"), None);
+    assert!(build_number("oddform-10-1") > build_number("oddform-9-2"));
+}
+
 async fn install(app: &AppHandle) -> Result<(), String> {
-    let update = {
-        let mut state = state();
-        let Some(update) = state.update.clone() else {
-            return Err(tr("Aucune mise à jour à installer.", "No update to install.").into());
-        };
-        if state.status.installing {
-            return Ok(());
-        }
-        state.status.installing = true;
-        state.status.error = None;
-        update
-    };
-    changed(app);
-    log::info!("installing update {}", update.version);
-    let result = update.download_and_install(|_, _| {}, || {}).await;
-    if let Err(e) = result {
-        log::warn!("update failed: {e}");
-        {
-            let mut state = state();
-            state.status.installing = false;
-            state.status.error = Some(
-                tr(
-                    "La mise à jour n'a pas pu être installée.",
-                    "The update could not be installed.",
-                )
-                .into(),
-            );
-        }
-        changed(app);
-        return Err(e.to_string());
-    }
-    // Where the installer does not close the app itself.
-    app.restart();
+    app.opener()
+        .open_url(
+            "https://github.com/oddform-dev/quiera-island/releases/latest",
+            None::<&str>,
+        )
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -186,11 +177,11 @@ pub async fn updates_install(app: AppHandle) -> Result<(), String> {
     install(&app).await
 }
 
-/// The tray item: installs when a version is known, looks for one otherwise.
+/// The tray item: opens Releases when a version is known, looks for one otherwise.
 pub fn tray_clicked(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        if state().update.is_some() {
+        if available().is_some() {
             let _ = install(&app).await;
         } else {
             check(&app, true).await;

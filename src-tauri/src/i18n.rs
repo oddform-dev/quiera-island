@@ -8,14 +8,24 @@ use crate::settings::{self, Language};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lang {
+    Ru,
     Fr,
     En,
 }
 
 /// The setting's language, or Windows' display language for "system":
-/// French for French, English for everything else (as `src/i18n` does).
+
 pub fn lang() -> Lang {
     match settings::get().general.language {
+        Language::Ru => Lang::Ru,
+        #[cfg(windows)]
+        Language::System
+            if unsafe {
+                windows::Win32::Globalization::GetUserDefaultUILanguage() & 0x3ff == 0x19
+            } =>
+        {
+            Lang::Ru
+        }
         Language::Fr => Lang::Fr,
         Language::En => Lang::En,
         Language::System if platform::system_prefers_french() => Lang::Fr,
@@ -24,8 +34,9 @@ pub fn lang() -> Lang {
 }
 
 /// The text in the current language.
-pub fn tr(fr: &'static str, en: &'static str) -> &'static str {
+pub fn tr(fr: &'static str, en: &'static str, ru: &'static str) -> &'static str {
     match lang() {
+        Lang::Ru => ru,
         Lang::Fr => fr,
         Lang::En => en,
     }

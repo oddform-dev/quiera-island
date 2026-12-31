@@ -16,6 +16,7 @@ mod peeks;
 mod platform;
 mod protocol;
 mod recovery;
+mod recycle;
 mod settings;
 mod share;
 mod shelf;
@@ -91,7 +92,6 @@ pub fn run() {
         )
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_drag::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .register_uri_scheme_protocol(media::ART_SCHEME, |_ctx, request| {
             media::serve_artwork(request.uri().path())
         })
@@ -191,6 +191,9 @@ pub fn run() {
             settings::welcome_needed,
             settings::welcome_done,
             launcher::launcher_open,
+            recycle::bin_status,
+            recycle::bin_open,
+            recycle::bin_empty,
             updates::updates_status,
             updates::updates_check,
             updates::updates_install,

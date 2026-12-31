@@ -61,6 +61,7 @@ pub fn shelf_share_phone(ids: Vec<u32>) -> Result<PhoneLink, String> {
         return Err(tr(
             "Aucun fichier à envoyer (les dossiers ne s'envoient pas).",
             "No file to send (folders cannot be sent).",
+            "Нет файлов для отправки. Отправка папок недоступна.",
         )
         .into());
     }
@@ -99,7 +100,12 @@ pub fn shelf_share_stop(token: String) {
 pub fn shelf_share_windows(app: AppHandle, ids: Vec<u32>) -> Result<(), String> {
     let files = crate::shelf::file_paths(&ids);
     if files.is_empty() {
-        return Err(tr("Aucun fichier à partager.", "No file to share.").into());
+        return Err(tr(
+            "Aucun fichier à partager.",
+            "No file to share.",
+            "Нет файлов для общего доступа.",
+        )
+        .into());
     }
     let window = app
         .get_webview_window(crate::island::LABEL)
@@ -137,13 +143,15 @@ pub fn server_address() -> Result<(IpAddr, u16), String> {
     let ip = local_ip().ok_or(tr(
         "Pas de réseau local : connecte le PC au Wi-Fi ou à une box.",
         "No local network: connect the PC to Wi-Fi or a router.",
+        "Нет локальной сети. Подключитесь к Wi-Fi или роутеру.",
     ))?;
     let port = server_port().map_err(|e| {
         format!(
             "{} {e}",
             tr(
                 "Le partage n'a pas pu démarrer :",
-                "Sharing could not start:"
+                "Sharing could not start:",
+                "Не удалось начать передачу:"
             )
         )
     })?;

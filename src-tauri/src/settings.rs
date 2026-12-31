@@ -88,9 +88,10 @@ pub struct General {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Language {
-    /// Windows' display language: French for French, English otherwise.
+    /// Windows' display language.
     #[default]
     System,
+    Ru,
     Fr,
     En,
 }
@@ -417,7 +418,11 @@ pub fn open_window_at(app: &AppHandle, section: Option<&str>) {
         None => "settings.html".to_owned(),
     };
     let built = tauri::WebviewWindowBuilder::new(app, WINDOW, tauri::WebviewUrl::App(page.into()))
-        .title(crate::i18n::tr("Réglages de Quiera", "Quiera settings"))
+        .title(crate::i18n::tr(
+            "Réglages de Quiera",
+            "Quiera settings",
+            "Настройки Quiera",
+        ))
         .inner_size(780.0, 560.0)
         .min_inner_size(680.0, 460.0)
         .theme(Some(tauri::Theme::Dark))
