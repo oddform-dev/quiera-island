@@ -377,6 +377,8 @@ export const fr = {
       primaryScreen: "Écran principal",
       primary: "Principal · ",
       behaviour: "Comportement",
+      autoHide: "Masquer automatiquement l'îlot",
+      autoHideHint: "Place le pointeur au centre du bord supérieur de l'écran pour retrouver l'îlot. Les notifications restent visibles.",
       hover: "Ouvrir au survol",
       hoverHint: "Sinon, l'île s'ouvre au clic et le survol la fait juste grossir un peu.",
       passThrough: "Laisser passer les clics",

@@ -70,6 +70,7 @@ pub struct General {
     /// The monitor's name; None for the primary monitor.
     pub screen: Option<String>,
     pub hide_in_fullscreen: bool,
+    pub auto_hide: bool,
     /// Opens the panel on hover; otherwise on click.
     pub open_on_hover: bool,
     /// Closed, the island lets clicks go to the window under it (a browser's
@@ -102,6 +103,7 @@ impl Default for General {
             start_with_windows: false,
             screen: None,
             hide_in_fullscreen: true,
+            auto_hide: false,
             open_on_hover: true,
             pass_through: true,
             island_shortcut: Hotkey::default(),
@@ -551,6 +553,7 @@ mod tests {
         let read_back = read(&path);
         assert!(!read_back.general.open_on_hover);
         assert!(read_back.general.hide_in_fullscreen);
+        assert!(!read_back.general.auto_hide);
         assert_eq!(read_back.version, VERSION);
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }

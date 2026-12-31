@@ -372,6 +372,8 @@ export const en: Messages = {
       primaryScreen: "Main screen",
       primary: "Main · ",
       behaviour: "Behaviour",
+      autoHide: "Auto-hide the island",
+      autoHideHint: "Move the pointer to the top centre of the screen to reveal the island. Notifications still appear.",
       hover: "Open on hover",
       hoverHint: "Otherwise the island opens on click, and hovering only makes it grow a little.",
       passThrough: "Let clicks through",

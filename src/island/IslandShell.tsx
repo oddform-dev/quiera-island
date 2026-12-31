@@ -12,6 +12,7 @@ interface IslandShellProps {
   /** 1 = normal speed; 4 = four times slower (debug). */
   timeScale: number;
   reducedMotion: boolean;
+  tucked: boolean;
   onPointerEnter(): void;
   onPointerLeave(): void;
   onPress(): void;
@@ -28,6 +29,7 @@ export function IslandShell({
   initial,
   timeScale,
   reducedMotion,
+  tucked,
   onPointerEnter,
   onPointerLeave,
   onPress,
@@ -67,6 +69,9 @@ export function IslandShell({
   return (
     <motion.div
       className="island"
+      initial={false}
+      animate={{ opacity: tucked ? 0 : 1 }}
+      transition={{ duration: reducedMotion ? 0 : tucked ? 0.14 : 0.19, ease: "easeOut" }}
       style={{ width: total, height, y }}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}

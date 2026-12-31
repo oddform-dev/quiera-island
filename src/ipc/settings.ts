@@ -27,6 +27,7 @@ export interface Settings {
     /** A monitor's name; null for the primary monitor. */
     screen: string | null;
     hideInFullscreen: boolean;
+    autoHide: boolean;
     openOnHover: boolean;
     /** Closed, the island lets clicks go to the window under it; it opens when the pointer rests on it. */
     passThrough: boolean;
@@ -61,7 +62,7 @@ export interface Monitor {
 /** The defaults, as the backend has them, until it answers. */
 export const DEFAULT_SETTINGS: Settings = {
   version: 1,
-  general: { startWithWindows: false, screen: null, hideInFullscreen: true, openOnHover: true, passThrough: true, islandShortcut: { ctrl: true, alt: true, shift: false, win: false, key: 0x49, label: "Ctrl+Alt+I", double: false }, motion: "system", checkUpdates: true, language: "system" },
+  general: { startWithWindows: false, screen: null, hideInFullscreen: true, autoHide: false, openOnHover: true, passThrough: true, islandShortcut: { ctrl: true, alt: true, shift: false, win: false, key: 0x49, label: "Ctrl+Alt+I", double: false }, motion: "system", checkUpdates: true, language: "system" },
   tabs: { order: [], hidden: [] },
   calendar: { links: [], remindMinutes: 10 },
   agents: { approve: true, claudeAsked: false, usage: true, sound: true },

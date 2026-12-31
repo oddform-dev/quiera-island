@@ -1,3 +1,4 @@
+import { canTuck, edgeTarget } from "./autoHide";
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode, lazy, Suspense } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { createIslandController } from "../machine/controller";
@@ -562,7 +563,20 @@ export function Island() {
                     : CLOCK_PANEL_SIZE;
     size = showTabs ? [Math.max(w, 300, tabsWidth(tabCounts)), h + TAB_BAR_HEIGHT, r] : [w, h, r];
   }
-  const target = risen ? targetFor(surface, state.hovered || (near && passThrough), size) : RISEN;
+  // Keep the native hover region alive at the top, even at zero opacity.
+  const tuckable = canTuck(surface, settings.general.autoHide,
+    state.hovered || near || state.dragging || welcoming || agentsButtons || forced === true);
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    if (!tuckable || !risen) {
+      setTucked(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setTucked(true), 700);
+    return () => window.clearTimeout(timer);
+  }, [tuckable, risen]);
+  const atEdge = tucked && tuckable && risen;
+  const target = atEdge ? edgeTarget() : risen ? targetFor(surface, state.hovered || (near && passThrough), size) : RISEN;
   const viewSize = targetFor(surface, false, size);
   const tabOffset = showTabs ? TAB_BAR_HEIGHT : 0;
 
@@ -595,6 +609,7 @@ export function Island() {
       <IslandShell
         key={birth}
         target={target}
+        tucked={atEdge}
         initial={reducedMotion ? target : UNBORN}
         timeScale={timeScale}
         reducedMotion={reducedMotion}

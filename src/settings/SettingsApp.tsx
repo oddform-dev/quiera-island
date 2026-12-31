@@ -258,6 +258,9 @@ function General({ settings, save }: { settings: Settings; save: ReturnType<type
         </Row>
       </Group>
       <Group title={t.behaviour}>
+        <Row title={t.autoHide} description={t.autoHideHint}>
+          <Toggle label={t.autoHide} on={g.autoHide} onChange={(on) => set({ autoHide: on })} />
+        </Row>
         <Row title={t.hover} description={t.hoverHint}>
           <Toggle label={t.hover} on={g.openOnHover} onChange={(on) => set({ openOnHover: on })} />
         </Row>
