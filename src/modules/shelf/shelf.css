@@ -289,3 +289,17 @@
 .phone-btn--main:hover {
   background: #e6e6e6;
 }
+
+.bin-view {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--text-2);
+  font: 600 13px var(--font-ui);
+}
+
+.bin-view .phone-actions { margin: 4px 0 12px; }
+.bin-view button:disabled { opacity: 0.45; cursor: default; }

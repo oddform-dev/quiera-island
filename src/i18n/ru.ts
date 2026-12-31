@@ -5,6 +5,7 @@ import type { Messages } from "./index";
 
 export const ru: Messages = {
   tabs: {
+    bin: "Корзина",
     playing: "Музыка",
     clock: "Часы",
     controls: "Управление",
@@ -73,7 +74,7 @@ export const ru: Messages = {
     count: (n) => numberForm(n, ["уведомление", "уведомления", "уведомлений"]),
     clearAll: "Очистить всё",
   },
-  bin: { open: "Корзина", empty: "Очистить корзину", error: "Ошибка корзины" },
+  bin: { open: "Открыть в Проводнике", vacant: "Корзина пуста", empty: "Очистить корзину", error: "Ошибка корзины" },
   shelf: {
     remove: "Убрать с полки",
     send: "На телефон",

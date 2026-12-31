@@ -1,6 +1,7 @@
 /** French: the source of every text in the interface (see `./index.ts`). */
 export const fr = {
   tabs: {
+    bin: "Corbeille",
     playing: "Lecture",
     clock: "Heure",
     controls: "Contrôles",
@@ -71,7 +72,7 @@ export const fr = {
     count: (n: number) => (n > 1 ? `${n} notifications` : `${n} notification`),
     clearAll: "Tout effacer",
   },
-  bin: { open: "Corbeille", empty: "Vider la corbeille", error: "Corbeille indisponible" },
+  bin: { open: "Ouvrir dans l'Explorateur", vacant: "La corbeille est vide", empty: "Vider la corbeille", error: "Corbeille indisponible" },
   shelf: {
     remove: "Retirer du Shelf",
     send: "Envoyer au téléphone",

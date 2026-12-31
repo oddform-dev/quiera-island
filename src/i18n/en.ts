@@ -3,6 +3,7 @@ import type { Messages } from "./index";
 
 export const en: Messages = {
   tabs: {
+    bin: "Recycle Bin",
     playing: "Playing",
     clock: "Clock",
     controls: "Controls",
@@ -71,7 +72,7 @@ export const en: Messages = {
     count: (n) => (n > 1 ? `${n} notifications` : `${n} notification`),
     clearAll: "Clear all",
   },
-  bin: { open: "Recycle Bin", empty: "Empty Recycle Bin", error: "Recycle Bin unavailable" },
+  bin: { open: "Open in Explorer", vacant: "Recycle Bin is empty", empty: "Empty Recycle Bin", error: "Recycle Bin unavailable" },
   shelf: {
     remove: "Remove from the Shelf",
     send: "Send to phone",

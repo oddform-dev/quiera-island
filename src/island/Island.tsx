@@ -1,3 +1,4 @@
+import { BinProvider, BinView } from "../modules/bin";
 import { canTuck, edgeTarget } from "./autoHide";
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode, lazy, Suspense } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -174,6 +175,7 @@ function viewFor(
           content: <AgentsPanel rows={rows} focusId={focus} steps={steps} usage={agents.usage} onFocus={agents.onFocus} onShow={agents.onShow} />,
         };
       }
+      if (tab === "bin") return { key: "expanded:bin", content: <BinView /> };
       if (tab === "shelf") return { key: "expanded:shelf", content: <ShelfView dragging={dragging} /> };
       if (tab === "clipboard") return { key: "expanded:clipboard", content: <ClipboardView /> };
       if (tab === "notifications") return { key: "expanded:notifications", content: <NotificationsView /> };
@@ -548,6 +550,7 @@ export function Island() {
         ? agentsPanel.size
         : state.tab === "timer"
         ? timerPanelSize(timer)
+        : state.tab === "bin" ? [410, 134, 26]
         : state.tab === "shelf"
           ? [...shelfContentSize(shelfItems.length), 26]
           : state.tab === "clipboard"
@@ -606,6 +609,7 @@ export function Island() {
 
   return (
     <div className="island-stage">
+      <BinProvider active={showTabs && (state.tab === "bin" || !settings.tabs.hidden.includes("bin"))}>
       <IslandShell
         key={birth}
         target={target}
@@ -664,6 +668,7 @@ export function Island() {
           )}
         </AnimatePresence>
       </IslandShell>
+      </BinProvider>
 
       {DebugPanel && (
         <Suspense fallback={null}>

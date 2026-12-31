@@ -6,11 +6,11 @@ const ids = (order: string[]) => orderTabs(order).map((t) => t.id);
 
 describe("orderTabs", () => {
   it("keeps the default order when the settings give none", () => {
-    expect(ids([])).toEqual(["home", "timer", "calendar", "agents", "controls", "mirror", "notifications", "shelf", "clipboard"]);
+    expect(ids([])).toEqual(["home", "timer", "calendar", "agents", "controls", "mirror", "notifications", "shelf", "bin", "clipboard"]);
   });
 
   it("follows the settings, the tabs they omit after, home always first", () => {
-    expect(ids(["clipboard", "home", "controls"])).toEqual(["home", "clipboard", "controls", "timer", "calendar", "agents", "mirror", "notifications", "shelf"]);
+    expect(ids(["clipboard", "home", "controls"])).toEqual(["home", "clipboard", "controls", "timer", "calendar", "agents", "mirror", "notifications", "shelf", "bin"]);
   });
 
   it("ignores ids it does not know (a removed plugin)", () => {
@@ -19,6 +19,10 @@ describe("orderTabs", () => {
 });
 
 describe("tabShown", () => {
+  it.each(["shelf", "bin"])("keeps %s visible when empty unless explicitly hidden", (id) => {
+    expect(tabShown(def(id), "home", 0, [])).toBe(true);
+    expect(tabShown(def(id), "home", 0, [id])).toBe(false);
+  });
   it("offers the always tabs, the others once they hold something", () => {
     expect(tabShown(def("controls"), "home", 0, [])).toBe(true);
     expect(tabShown(def("timer"), "home", 0, [])).toBe(true);

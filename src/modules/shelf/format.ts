@@ -15,7 +15,7 @@ export function formatSize(bytes: number, locale?: string, units: readonly strin
  * tiles, or a smaller drop zone when empty.
  */
 export function shelfContentSize(count: number): [width: number, height: number] {
-  return count === 0 ? [380, 120] : [560, 174];
+  return count === 0 ? [380, 120] : [560, 150];
 }
 
 /** "9:05": minutes and seconds left. */

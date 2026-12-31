@@ -1,3 +1,4 @@
+import { BinIcon, useBinSummary } from "../modules/bin";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import type { Tab } from "../machine/island-machine";
@@ -44,6 +45,8 @@ export function tabFace(id: Tab, labels: Messages["tabs"], hasMedia: boolean): {
       return { label: labels.mirror, icon: <MirrorIcon size={17} /> };
     case "notifications":
       return { label: labels.notifications, icon: <BellIcon size={17} /> };
+    case "bin":
+      return { label: labels.bin, icon: <BinIcon /> };
     case "shelf":
       return { label: labels.shelf, icon: <TrayIcon size={18} /> };
     case "clipboard":
@@ -67,6 +70,7 @@ interface TabBarProps {
 /** Icon tabs above the open panel; the active one sits on a soft pill. */
 export function TabBar({ tab, hasMedia, counts, badges, order, hidden, onSelect }: TabBarProps) {
   const labels = useT().tabs;
+  const summary = useBinSummary();
   const tabs = orderTabs(order).filter((def) => tabShown(def, tab, counts[def.id] ?? 0, hidden));
   return (
     <div className="tabs" role="tablist">
@@ -80,7 +84,7 @@ export function TabBar({ tab, hasMedia, counts, badges, order, hidden, onSelect 
             role="tab"
             aria-selected={tab === id}
             aria-label={label}
-            title={label}
+            title={id === "bin" ? label + " · " + summary : label}
             className={`tab ${tab === id ? "tab--active" : ""}`}
             onClick={(e) => {
               e.stopPropagation();
