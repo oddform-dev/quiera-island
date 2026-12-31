@@ -1,3 +1,4 @@
+import { islandWheel } from "../modules/controls/wheel";
 import { useEffect, type ReactNode } from "react";
 import { animate, motion, useMotionValue, useTransform, type MotionValue } from "motion/react";
 import type { ShellTarget } from "./geometry";
@@ -69,6 +70,7 @@ export function IslandShell({
   return (
     <motion.div
       className="island"
+      onWheel={islandWheel}
       initial={false}
       animate={{ opacity: tucked ? 0 : 1 }}
       transition={{ duration: reducedMotion ? 0 : tucked ? 0.14 : 0.19, ease: "easeOut" }}

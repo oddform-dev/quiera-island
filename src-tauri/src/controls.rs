@@ -113,21 +113,18 @@ fn described(o: &RawOutput) -> String {
     }
 }
 
-/// Output names: the device's short name, unless another output shares it
-/// (the speakers and headphones of one sound card): then the full name,
-/// then the description with the device (virtual cables), then a number.
+/// Keep Windows endpoint names, including the device in parentheses.
 pub fn output_names(outputs: &[RawOutput]) -> Vec<String> {
-    let short = |o: &RawOutput| o.short.clone();
-    let full = |o: &RawOutput| o.full.clone();
-    let levels: [&dyn Fn(&RawOutput) -> String; 3] = [&short, &full, &described];
     let mut names: Vec<String> = outputs
         .iter()
         .map(|o| {
-            levels
-                .iter()
-                .map(|name| (name(o), name))
-                .find(|(n, name)| outputs.iter().filter(|x| name(x) == *n).count() == 1)
-                .map_or_else(|| described(o), |(n, _)| n)
+            if o.full.is_empty() {
+                o.short.clone()
+            } else if outputs.iter().filter(|x| x.full == o.full).count() > 1 {
+                described(o)
+            } else {
+                o.full.clone()
+            }
         })
         .collect();
     // Still twins: number them.
@@ -209,6 +206,19 @@ pub async fn controls_set_output(id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub async fn controls_adjust_volume(delta: i16) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        platform::adjust_master_volume(delta)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = delta;
+        Err("Windows only".into())
+    }
+}
+
+#[tauri::command]
 pub async fn controls_set_volume(level: u8) -> Result<(), String> {
     platform::set_master_volume(level)
 }
@@ -270,7 +280,7 @@ mod tests {
     }
 
     #[test]
-    fn short_names_unless_two_outputs_share_one() {
+    fn full_names_even_for_unique_devices() {
         let outputs = [
             output("Realtek(R) Audio", "Haut-parleurs (Realtek(R) Audio)"),
             output("Realtek(R) Audio", "Casque (Realtek(R) Audio)"),
@@ -281,7 +291,7 @@ mod tests {
             [
                 "Haut-parleurs (Realtek(R) Audio)",
                 "Casque (Realtek(R) Audio)",
-                "WH-1000XM4"
+                "Casque (WH-1000XM4 Stereo)"
             ]
         );
     }
@@ -304,7 +314,7 @@ mod tests {
                 format!("Voicemeeter AUX Input ({device})"),
                 format!("{vm} 1"),
                 format!("{vm} 2"),
-                "WH-CH520".into(),
+                "Casque (WH-CH520)".into(),
             ]
         );
     }
@@ -341,7 +351,7 @@ mod tests {
             })
         );
         assert_eq!(
-            controls.outputs[0].name, "WH-CH520",
+            controls.outputs[0].name, "Casque (WH-CH520)",
             "the output in use first"
         );
         assert_eq!(controls.radios[0].kind, RadioKind::Wifi, "Wi-Fi first");

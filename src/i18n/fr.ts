@@ -72,7 +72,7 @@ export const fr = {
     count: (n: number) => (n > 1 ? `${n} notifications` : `${n} notification`),
     clearAll: "Tout effacer",
   },
-  bin: { open: "Ouvrir dans l'Explorateur", vacant: "La corbeille est vide", empty: "Vider la corbeille", error: "Corbeille indisponible" },
+  bin: { gestures: "Double clic pour vider · Clic droit pour ouvrir", open: "Ouvrir dans l'Explorateur", vacant: "La corbeille est vide", empty: "Vider la corbeille", error: "Corbeille indisponible" },
   shelf: {
     remove: "Retirer du Shelf",
     send: "Envoyer au téléphone",

@@ -94,11 +94,6 @@
   color: var(--text-1);
 }
 
-.ctl-current-label {
-  flex: none;
-  color: var(--text-3);
-}
-
 .ctl-current-name {
   flex: 1;
   min-width: 0;
@@ -117,7 +112,7 @@
   corner-shape: squircle;
   background: rgba(255, 255, 255, 0.06);
   overflow: hidden;
-  cursor: ew-resize;
+  cursor: default;
   touch-action: none;
   outline: none;
   transition: transform 0.18s ease;
@@ -267,13 +262,29 @@
   font-weight: 700;
 }
 
+.ctl-current-name, .ctl-output-name {
+  font: 500 13px var(--font-ui);
+  text-align: left;
+}
+
+.ctl-output--on::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  width: 3px;
+  height: 17px;
+  border-radius: 2px;
+  background: #64c8ff;
+}
+
 .ctl-output {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   flex: none;
   height: 34px;
-  padding: 0 12px;
+  padding: 0 14px;
   border: 0;
   border-radius: 11px;
   background: rgba(255, 255, 255, 0.04);

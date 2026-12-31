@@ -38,6 +38,14 @@ function useBinState(activePanel: boolean) {
 
 const BinContext = createContext<ReturnType<typeof useBinState> | null>(null);
 
+export function useBinActions() {
+  const { stats, busy, run } = useContext(BinContext)!;
+  return {
+    open: () => { if (!busy) void run("bin_open"); },
+    empty: () => { if (!busy && stats?.[0]) void run("bin_empty"); },
+  };
+}
+
 export function BinProvider({ active, children }: { active: boolean; children: ReactNode }) {
   const value = useBinState(active);
   return <BinContext.Provider value={value}>{children}</BinContext.Provider>;

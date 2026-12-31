@@ -13,6 +13,8 @@ mod linux;
 mod macos;
 #[cfg(target_os = "windows")]
 mod windows;
+#[cfg(windows)]
+pub use windows::adjust_master_volume;
 
 #[cfg(target_os = "linux")]
 pub use linux::{

@@ -252,6 +252,22 @@ fn read_master() -> Option<(u8, bool)> {
     }
 }
 
+/// Read and change the same endpoint without enumerating audio sessions.
+pub fn adjust_master_volume(delta: i16) -> Result<(), String> {
+    com();
+    let volume = master_volume().ok_or("no output")?;
+    // SAFETY: the endpoint is live and a null event context is permitted.
+    unsafe {
+        let current = volume
+            .GetMasterVolumeLevelScalar()
+            .map_err(|e| e.to_string())?;
+        let next = (current + f32::from(delta) / 100.0).clamp(0.0, 1.0);
+        volume
+            .SetMasterVolumeLevelScalar(next, std::ptr::null())
+            .map_err(|e| e.to_string())
+    }
+}
+
 pub fn set_master_volume(level: u8) -> Result<(), String> {
     com();
     let volume = master_volume().ok_or("no output")?;

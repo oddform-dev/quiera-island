@@ -1,4 +1,5 @@
-import { BinIcon, useBinSummary } from "../modules/bin";
+import { useEffect, useRef } from "react";
+import { BinIcon, useBinActions, useBinSummary } from "../modules/bin";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import type { Tab } from "../machine/island-machine";
@@ -71,6 +72,11 @@ interface TabBarProps {
 export function TabBar({ tab, hasMedia, counts, badges, order, hidden, onSelect }: TabBarProps) {
   const labels = useT().tabs;
   const summary = useBinSummary();
+  const bin = useBinActions();
+  // Selecting a tab resizes the island and can move the icon before click two.
+  const pending = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(pending.current), [tab]);
+  const hint = useT().bin.gestures;
   const tabs = orderTabs(order).filter((def) => tabShown(def, tab, counts[def.id] ?? 0, hidden));
   return (
     <div className="tabs" role="tablist">
@@ -83,12 +89,25 @@ export function TabBar({ tab, hasMedia, counts, badges, order, hidden, onSelect 
             key={id}
             role="tab"
             aria-selected={tab === id}
+            onDoubleClick={id === "bin" ? e => {
+              e.stopPropagation();
+              window.clearTimeout(pending.current);
+              if (e.button === 0) bin.empty();
+            } : undefined}
+            onContextMenu={id === "bin" ? e => {
+              e.preventDefault();
+              e.stopPropagation();
+              window.clearTimeout(pending.current);
+              bin.open();
+            } : undefined}
             aria-label={label}
-            title={id === "bin" ? label + " · " + summary : label}
+            title={id === "bin" ? label + " · " + summary + "\n" + hint : label}
             className={`tab ${tab === id ? "tab--active" : ""}`}
             onClick={(e) => {
               e.stopPropagation();
-              onSelect(id);
+              window.clearTimeout(pending.current);
+              if (id !== "bin" || e.detail === 0) onSelect(id);
+              else if (e.detail === 1) pending.current = window.setTimeout(() => onSelect(id), 500);
             }}
           >
             {tab === id && (

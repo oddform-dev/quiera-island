@@ -209,6 +209,7 @@ pub fn run() {
             controls::controls_set_radio,
             controls::controls_set_output,
             controls::controls_set_volume,
+            controls::controls_adjust_volume,
             controls::controls_set_mute,
             controls::controls_set_app_volume,
             controls::controls_set_app_mute,

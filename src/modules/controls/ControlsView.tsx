@@ -1,9 +1,10 @@
-import { useRef, useState, type ReactNode } from "react";
+import { wheelDelta } from "./wheel";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import * as ctl from "../../ipc/controls";
 import type { Controls, RadioKind } from "../../ipc/controls";
 import { levelAt, shownLevel } from "./format";
-import { BluetoothIcon, HeadphonesIcon, SpeakerIcon, WifiIcon } from "./icons";
+import { BluetoothIcon, SpeakerIcon, WifiIcon } from "./icons";
 import { refreshControls, setOutputsOpen, useControls, useOutputsOpen } from "./store";
 import { useT } from "../../i18n";
 import "./controls.css";
@@ -73,7 +74,25 @@ function PillSlider({
   const [local, setLocal] = useState<{ level: number; at: number }>();
   const [dragging, setDragging] = useState(false);
   const last = useRef(0);
+  const slider = useRef<HTMLDivElement>(null);
   const value = muted ? 0 : shownLevel(level, local, Date.now());
+
+  useEffect(() => {
+    const node = slider.current;
+    if (!node) return;
+    let current = shownLevel(level, local, Date.now());
+    const wheel = (e: WheelEvent) => {
+      const delta = wheelDelta(e);
+      if (!delta || dragging) return;
+      e.preventDefault();
+      e.stopPropagation();
+      current = Math.min(100, Math.max(0, current + delta));
+      setLocal({ level: current, at: Date.now() });
+      onLevel(current);
+    };
+    node.addEventListener("wheel", wheel, { passive: false });
+    return () => node.removeEventListener("wheel", wheel);
+  }, [level, local, dragging, onLevel]);
 
   const set = (e: React.PointerEvent<HTMLDivElement>, force: boolean) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -88,6 +107,7 @@ function PillSlider({
   return (
     <div
       className={`ctl-pill ${big ? "ctl-pill--big" : ""} ${muted ? "ctl-pill--muted" : ""} ${dragging ? "ctl-pill--drag" : ""}`}
+      ref={slider}
       role="slider"
       aria-label={label}
       aria-valuemin={0}
@@ -97,6 +117,7 @@ function PillSlider({
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => {
         e.stopPropagation();
+        if (e.button !== 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         setDragging(true);
         set(e, false);
@@ -123,10 +144,6 @@ function PillSlider({
       </span>
     </div>
   );
-}
-
-function OutputIcon({ form, size = 15 }: { form: string; size?: number }) {
-  return form === "headphones" || form === "headset" ? <HeadphonesIcon size={size} /> : <SpeakerIcon size={size} />;
 }
 
 function Chevron({ open }: { open: boolean }) {
@@ -158,6 +175,7 @@ function OutputList({ outputs }: { outputs: Controls["outputs"] }) {
             layout="position"
             className={`ctl-output ${active ? "ctl-output--on" : ""}`}
             title={o.name}
+            aria-pressed={active}
             whileTap={{ scale: 0.98 }}
             onClick={(e) => {
               e.stopPropagation();
@@ -174,13 +192,7 @@ function OutputList({ outputs }: { outputs: Controls["outputs"] }) {
                 });
             }}
           >
-            <OutputIcon form={o.form} />
             <span className="ctl-output-name">{o.name}</span>
-            {active && (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="m5 12.5 4.5 4.5L19 7.5" />
-              </svg>
-            )}
           </motion.button>
         );
       })}
@@ -242,6 +254,8 @@ export function ControlsView() {
 
       {outputs.length > 0 && (
         <motion.button
+          aria-label={t.output + " · " + (current?.name ?? t.noOutput)}
+          aria-expanded={outputsOpen}
           className={`ctl-current ${outputsOpen ? "ctl-current--open" : ""}`}
           whileTap={{ scale: 0.98 }}
           transition={spring}
@@ -250,9 +264,7 @@ export function ControlsView() {
             setOutputsOpen(!outputsOpen);
           }}
         >
-          {current && <OutputIcon form={current.form} />}
-          <span className="ctl-current-label">{t.output}</span>
-          <span className="ctl-current-name">{current?.name ?? t.noOutput}</span>
+          <span className="ctl-current-name" title={current?.name}>{current?.name ?? t.noOutput}</span>
           <Chevron open={outputsOpen} />
         </motion.button>
       )}

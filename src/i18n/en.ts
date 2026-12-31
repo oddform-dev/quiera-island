@@ -72,7 +72,7 @@ export const en: Messages = {
     count: (n) => (n > 1 ? `${n} notifications` : `${n} notification`),
     clearAll: "Clear all",
   },
-  bin: { open: "Open in Explorer", vacant: "Recycle Bin is empty", empty: "Empty Recycle Bin", error: "Recycle Bin unavailable" },
+  bin: { gestures: "Double-click to empty · Right-click to open", open: "Open in Explorer", vacant: "Recycle Bin is empty", empty: "Empty Recycle Bin", error: "Recycle Bin unavailable" },
   shelf: {
     remove: "Remove from the Shelf",
     send: "Send to phone",
